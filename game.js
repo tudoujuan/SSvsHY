@@ -325,11 +325,11 @@ class Game {
                             player.takeDamage(projectile.damage);
                             projectile.active = false;
                             this.createHitEffect(projectile.x, projectile.y);
-                    }
-                });
-            }
-        });
-    }
+                        }
+                    });
+                }
+            });
+        }
     
     rectIntersect(rect1, rect2) {
         return rect1.x < rect2.x + rect2.width &&
