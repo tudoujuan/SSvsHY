@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>死神VS火影 - 2D横版格斗</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 1200px;
+            height: 600px;
+            border: 4px solid #e94560;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.5);
+        }
+        
+        #gameCanvas {
+            display: block;
+            background-color: #16213e;
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(22, 33, 62, 0.95);
+            color: #fff;
+            z-index: 10;
+        }
+        
+        .screen.active {
+            display: flex;
+        }
+        
+        .title {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #e94560;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.8);
+        }
+        
+        .subtitle {
+            font-size: 24px;
+            margin-bottom: 40px;
+            color: #0f3460;
+        }
+        
+        .menu-btn {
+            width: 250px;
+            padding: 15px 30px;
+            margin: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            background-color: #0f3460;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .menu-btn:hover {
+            background-color: #e94560;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(233, 69, 96, 0.5);
+        }
+        
+        .character-select {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            padding: 20px;
+        }
+        
+        .character-title {
+            font-size: 36px;
+            margin-bottom: 30px;
+            color: #e94560;
+        }
+        
+        .character-grid {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .character-card {
+            width: 180px;
+            height: 250px;
+            border: 3px solid #0f3460;
+            border-radius: 10px;
+            background-color: #16213e;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        
+        .character-card:hover {
+            border-color: #e94560;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+        
+        .character-card.selected {
+            border-color: #e94560;
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.8);
+        }
+        
+        .character-preview {
+            width: 120px;
+            height: 150px;
+            background-color: #0f3460;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+        }
+        
+        .character-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            text-align: center;
+        }
+        
+        .player-label {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #e94560;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 50px;
+            color: #fff;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .player-controls {
+            text-align: center;
+        }
+        
+        .player-controls h3 {
+            margin-bottom: 10px;
+            color: #e94560;
+        }
+        
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            background-color: #0f3460;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            background-color: #e94560;
+        }
+        
+        .game-over {
+            text-align: center;
+        }
+        
+        .winner-text {
+            font-size: 48px;
+            font-weight: bold;
+            color: #e94560;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.8);
+        }
+        
+        .mode-description {
+            font-size: 16px;
+            color: #aaa;
+            margin-bottom: 20px;
+            max-width: 600px;
+            text-align: center;
+            line-height: 1.6;
+        }
+        
+        .skill-select {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .skill-card {
+            width: 100px;
+            height: 100px;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            background-color: #16213e;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+        
+        .skill-card:hover {
+            border-color: #e94560;
+            transform: scale(1.05);
+        }
+        
+        .skill-card.selected {
+            border-color: #e94560;
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+        
+        .skill-icon {
+            font-size: 30px;
+            margin-bottom: 5px;
+        }
+        
+        .skill-name {
+            font-size: 12px;
+            color: #fff;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1200" height="600"></canvas>
+        
+        <!-- 主菜单界面 -->
+        <div id="mainMenu" class="screen active">
+            <h1 class="title">死神VS火影</h1>
+            <p class="subtitle">2D横版格斗游戏</p>
+            <button class="menu-btn" onclick="game.showModeSelect()">开始游戏</button>
+            <button class="menu-btn" onclick="game.showControls()">操作说明</button>
+        </div>
+        
+        <!-- 模式选择界面 -->
+        <div id="modeSelect" class="screen">
+            <button class="back-btn" onclick="game.showMainMenu()">返回</button>
+            <h2 class="title">选择模式</h2>
+            <p class="mode-description">选择你的战斗方式，体验不同的游戏乐趣。单人闯关模式让你挑战AI对手，双人对战模式则适合与朋友一起竞技。</p>
+            <button class="menu-btn" onclick="game.showCharacterSelect('single')">单人闯关</button>
+            <button class="menu-btn" onclick="game.showCharacterSelect('vs')">双人对战</button>
+        </div>
+        
+        <!-- 角色选择界面 -->
+        <div id="characterSelect" class="screen">
+            <button class="back-btn" onclick="game.showModeSelect()">返回</button>
+            <div class="character-select">
+                <h2 class="character-title" id="playerSelectTitle">玩家1 选择角色</h2>
+                
+                <div class="character-grid" id="characterGrid">
+                    <div class="character-card" onclick="game.selectCharacter('ichigo')">
+                        <div class="character-preview">🗡️</div>
+                        <div class="character-name">黑崎一护</div>
+                    </div>
+                    <div class="character-card" onclick="game.selectCharacter('naruto')">
+                        <div class="character-preview">🦊</div>
+                        <div class="character-name">漩涡鸣人</div>
+                    </div>
+                    <div class="character-card" onclick="game.selectCharacter('byakuya')">
+                        <div class="character-preview">🌸</div>
+                        <div class="character-name">朽木白哉</div>
+                    </div>
+                    <div class="character-card" onclick="game.selectCharacter('sasuke')">
+                        <div class="character-preview">⚡</div>
+                        <div class="character-name">宇智波佐助</div>
+                    </div>
+                </div>
+                
+                <div class="skill-select" id="skillSelect" style="display: none;">
+                    <div class="skill-card" onclick="game.selectSkill('heal')">
+                        <div class="skill-icon">💚</div>
+                        <div class="skill-name">治疗</div>
+                    </div>
+                    <div class="skill-card" onclick="game.selectSkill('shield')">
+                        <div class="skill-icon">🛡️</div>
+                        <div class="skill-name">护盾</div>
+                    </div>
+                    <div class="skill-card" onclick="game.selectSkill('power')">
+                        <div class="skill-icon">💪</div>
+                        <div class="skill-name">强化</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 操作说明界面 -->
+        <div id="controlsScreen" class="screen">
+            <button class="back-btn" onclick="game.showMainMenu()">返回</button>
+            <h2 class="title">操作说明</h2>
+            <div class="controls" style="position: relative; bottom: auto; opacity: 1;">
+                <div class="player-controls">
+                    <h3>玩家1</h3>
+                    <p>A/D - 左右移动</p>
+                    <p>W - 跳跃</p>
+                    <p>J - 普通攻击</p>
+                    <p>K - 特殊技能</p>
+                    <p>L - 辅助技能</p>
+                </div>
+                <div class="player-controls">
+                    <h3>玩家2</h3>
+                    <p>←/→ - 左右移动</p>
+                    <p>↑ - 跳跃</p>
+                    <p>1 - 普通攻击</p>
+                    <p>2 - 特殊技能</p>
+                    <p>3 - 辅助技能</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 游戏结束界面 -->
+        <div id="gameOver" class="screen">
+            <div class="game-over">
+                <h2 class="winner-text" id="winnerText">玩家1 获胜!</h2>
+                <button class="menu-btn" onclick="game.restart()">再来一局</button>
+                <button class="menu-btn" onclick="game.showMainMenu()">返回主菜单</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
