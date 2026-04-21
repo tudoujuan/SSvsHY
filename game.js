@@ -197,6 +197,7 @@ class Game {
     selectSkill(skillId) {
         if (this.currentPlayerSelect === 2 && this.gameMode === 'single') {
             this.selectedSkills[0] = skillId;
+            this.selectedSkills[1] = this.getRandomSkill();
             this.startGame();
         } else if (this.currentPlayerSelect === 3) {
             this.selectedSkills[0] = skillId;
@@ -236,7 +237,9 @@ class Game {
     
     startGame() {
         this.gameState = 'playing';
-        this.showScreen('none');
+        document.querySelectorAll('.screen').forEach(screen => {
+            screen.classList.remove('active');
+        });
         
         this.initPlayers();
         this.particles = [];
@@ -301,10 +304,12 @@ class Game {
     }
     
     checkCollisions() {
+        if (!this.players || this.players.length < 2) return;
+        
         this.players.forEach(player => {
-            if (player.isAttacking && player.attackHitbox) {
+            if (player && player.isAttacking && player.attackHitbox && player.opponent) {
                 const opponent = player.opponent;
-                if (this.rectIntersect(player.attackHitbox, opponent.hitbox) && !player.attackHit) {
+                if (opponent.hitbox && this.rectIntersect(player.attackHitbox, opponent.hitbox) && !player.attackHit) {
                     opponent.takeDamage(player.currentAttackDamage);
                     player.attackHit = true;
                     this.createHitEffect(opponent.x, opponent.y - 50);
@@ -312,13 +317,14 @@ class Game {
             }
         });
         
-        this.projectiles.forEach(projectile => {
-            if (projectile.active) {
-                this.players.forEach(player => {
-                    if (player !== projectile.owner && this.rectIntersect(projectile.hitbox, player.hitbox)) {
-                        player.takeDamage(projectile.damage);
-                        projectile.active = false;
-                        this.createHitEffect(projectile.x, projectile.y);
+        if (this.projectiles) {
+            this.projectiles.forEach(projectile => {
+                if (projectile && projectile.active) {
+                    this.players.forEach(player => {
+                        if (player && player !== projectile.owner && player.hitbox && projectile.hitbox && this.rectIntersect(projectile.hitbox, player.hitbox)) {
+                            player.takeDamage(projectile.damage);
+                            projectile.active = false;
+                            this.createHitEffect(projectile.x, projectile.y);
                     }
                 });
             }
@@ -350,9 +356,11 @@ class Game {
     }
     
     checkGameOver() {
-        if (this.players[0].health <= 0) {
+        if (!this.players || this.players.length < 2) return;
+        
+        if (this.players[0] && this.players[0].health <= 0) {
             this.endGame(2);
-        } else if (this.players[1].health <= 0) {
+        } else if (this.players[1] && this.players[1].health <= 0) {
             this.endGame(1);
         }
     }
@@ -379,17 +387,29 @@ class Game {
             this.drawBackground();
             this.drawGround();
             
-            this.players.forEach(player => {
-                player.render(this.ctx);
-            });
+            if (this.players) {
+                this.players.forEach(player => {
+                    if (player) {
+                        player.render(this.ctx);
+                    }
+                });
+            }
             
-            this.particles.forEach(particle => {
-                particle.render(this.ctx);
-            });
+            if (this.particles) {
+                this.particles.forEach(particle => {
+                    if (particle) {
+                        particle.render(this.ctx);
+                    }
+                });
+            }
             
-            this.projectiles.forEach(projectile => {
-                projectile.render(this.ctx);
-            });
+            if (this.projectiles) {
+                this.projectiles.forEach(projectile => {
+                    if (projectile) {
+                        projectile.render(this.ctx);
+                    }
+                });
+            }
             
             this.drawUI();
         }
@@ -430,14 +450,19 @@ class Game {
     }
     
     drawUI() {
-        this.drawPlayerHealthBar(this.players[0], 50, 30, true);
-        this.drawPlayerHealthBar(this.players[1], this.width - 300, 30, false);
+        if (!this.players || this.players.length < 2) return;
         
-        this.drawCooldownDisplay(this.players[0], 50, 80, true);
-        this.drawCooldownDisplay(this.players[1], this.width - 300, 80, false);
+        if (this.players[0]) {
+            this.drawPlayerHealthBar(this.players[0], 50, 30, true);
+            this.drawCooldownDisplay(this.players[0], 50, 80, true);
+            this.drawPlayerName(this.players[0], 50, 10, true);
+        }
         
-        this.drawPlayerName(this.players[0], 50, 10, true);
-        this.drawPlayerName(this.players[1], this.width - 300, 10, false);
+        if (this.players[1]) {
+            this.drawPlayerHealthBar(this.players[1], this.width - 300, 30, false);
+            this.drawCooldownDisplay(this.players[1], this.width - 300, 80, false);
+            this.drawPlayerName(this.players[1], this.width - 300, 10, false);
+        }
     }
     
     drawPlayerHealthBar(player, x, y, isLeft) {
@@ -590,9 +615,9 @@ class Player {
         this.specialCooldownTimer = 0;
         
         this.assistSkillId = assistSkillId;
-        this.assistSkill = assistSkill;
-        this.assistSkillName = assistSkill.name;
-        this.assistCooldown = assistSkill.cooldown;
+        this.assistSkill = assistSkill || { name: '治疗', cooldown: 10000, effect: 'heal', value: 30 };
+        this.assistSkillName = this.assistSkill.name;
+        this.assistCooldown = this.assistSkill.cooldown;
         this.assistCooldownTimer = 0;
         this.assistEffect = null;
         this.assistEffectTimer = 0;
