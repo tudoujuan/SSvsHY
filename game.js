@@ -460,9 +460,17 @@ class Game {
         }
         
         if (this.players[1]) {
-            this.drawPlayerHealthBar(this.players[1], this.width - 300, 30, false);
-            this.drawCooldownDisplay(this.players[1], this.width - 300, 80, false);
-            this.drawPlayerName(this.players[1], this.width - 300, 10, false);
+            const barWidth = 250;
+            const skillWidth = 60;
+            const gap = 20;
+            
+            const rightMargin = 50;
+            const healthBarX = this.width - rightMargin - barWidth;
+            const skillBarStartX = this.width - rightMargin - skillWidth;
+            
+            this.drawPlayerHealthBar(this.players[1], healthBarX, 30, false);
+            this.drawCooldownDisplay(this.players[1], skillBarStartX, 80, false);
+            this.drawPlayerName(this.players[1], healthBarX, 10, false);
         }
     }
     
@@ -521,7 +529,9 @@ class Game {
         ];
         
         skills.forEach((skill, index) => {
-            const skillX = x + index * (skillWidth + gap);
+            const skillX = isLeft ? 
+                x + index * (skillWidth + gap) : 
+                x - index * (skillWidth + gap);
             
             this.ctx.fillStyle = '#2d3436';
             this.ctx.fillRect(skillX, y, skillWidth, skillHeight);
